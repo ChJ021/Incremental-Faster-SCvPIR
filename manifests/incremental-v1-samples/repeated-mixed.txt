@@ -1,0 +1,8 @@
+# Multiple inserts plus repeated writes to the same live cell.
+# Cell 0 ends at 200; cell 1 is weakly deleted to 148; three records are appended.
+insert 10
+insert 20
+modify 0 100
+modify 0 200
+insert 30
+delete 1

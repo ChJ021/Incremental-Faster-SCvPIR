@@ -1,0 +1,7 @@
+# Stacked record plan for 512mib (db_stack_cells = 8).
+# Each hex payload is exactly 8 bytes. A record occupies 8 consecutive rows
+# of one column. With the default 100% initial capacity, insert-record grows
+# one 8-row stack group and therefore falls back to a full LinPIR refresh.
+modify-record 0 08090a0b0c0d0e0f
+insert-record 0001020304050607
+delete-record 1

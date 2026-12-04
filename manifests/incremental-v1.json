@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "manifest_id": "incremental-v1",
+  "title": "Capacity-preallocation incremental SCvPIR (Insert / Modification / Deletion)",
+  "base_manifest": "paper-v1.json",
+  "description": "The physical geometry, cryptographic parameters and frozen checksum still come from paper-v1.json. The database starts 100% full. When an insertion reaches the end of the last physical row, one physical row is appended (zero-filled) and the insert proceeds; subsequent inserts fill the remaining columns of that row. When the row fills, the next insert grows another row.",
+  "initial_fill_ratio": 1.0,
+  "free_capacity_ratio": 0.0,
+  "row_growth": "one physical stack group (stack_cells rows) per exhausted record group; structured offline A_2/LinPIR support partial blocks",
+  "stack_cells": {
+    "128mib": 1,
+    "256mib": 256,
+    "512mib": 8,
+    "1gib": 1,
+    "2gib": 32,
+    "4gib": 1
+  },
+  "record_bits": 8,
+  "supported_sizes": [
+    "128mib",
+    "256mib",
+    "512mib",
+    "1gib",
+    "2gib",
+    "4gib"
+  ],
+  "supported_profiles": [
+    "negacyclic-both",
+    "negacyclic-main",
+    "negacyclic-offline",
+    "dense"
+  ],
+  "default_initial_records_formula": "floor(db_rows * db_cols * initial_fill_ratio) cells; must be a multiple of db_stack_cells for stacked layouts",
+  "linpir_rebuild_modes": [
+    "full",
+    "block",
+    "exact"
+  ],
+  "default_linpir_rebuild": "full",
+  "update_plan_format": [
+    "insert <value>",
+    "modify <index> <value>",
+    "delete <index>",
+    "insert-record <hex>",
+    "modify-record <record_index> <hex>",
+    "delete-record <record_index>"
+  ],
+  "notes": [
+    "Run with an update plan to enable incremental v1; without --update-plan the driver keeps the paper-v1 full-database behavior.",
+    "If --initial-records is omitted, the driver uses the full initial capacity. A lower value creates a preallocated free tail for compatibility/testing.",
+    "An insertion at the current physical end grows one row. Row growth is currently supported for structured offline profiles (negacyclic-offline, negacyclic-both); dense A_2 has no seed to extend deterministically.",
+    "v1 requires a single database shard (record_bits = lwe_plaintext_bit_size = 8). Both stack-free and stacked layouts are supported; stacked updates use the record-level plan commands.",
+    "A stacked record occupies db_stack_cells consecutive physical rows of one column. Record i maps to t = i / db_cols, c = i % db_cols, and its cells are (t * db_stack_cells + j, c) for j in [0, db_stack_cells). Records are ordered row-major over (stack group, column).",
+    "For stacked layouts, --initial-records is a cell count and must be a multiple of db_stack_cells. CreateFast initializes the first --initial-records cells in the same record order, so a preallocated free tail starts on a record boundary.",
+    "An insert-record appends a whole record and grows one physical stack group (db_stack_cells rows) when the current group is exhausted. Block/exact LinPIR refresh fall back to full when that growth changes the LinPIR block count, which is the normal case when db_stack_cells divides the rows_per_block geometry.",
+    "Deletion is weak deletion: the cell is overwritten with a deterministic-per-run random value; queries return that value, and clients that kept old state/hints can still recover the old value.",
+    "H2 is updated eagerly after each batch in the experiment driver. Under BSGS, --linpir-rebuild=full rebuilds the LinPIR databases/servers from the current H with the existing public seeds; --linpir-rebuild=block keeps the public pads and rebuilds only the affected BSGS blocks; --linpir-rebuild=exact applies the signed hint-row deltas to a 32-bit plaintext copy and re-encodes only the changed diagonals. A non-BSGS build uses the affected-block rebuild. One update plan is one batch and triggers one LinPIR refresh.",
+    "Block- and exact-mode refresh fall back to the full rebuild when the update changes the LinPIR row-block count (for example, row growth past a block boundary). Exact mode additionally requires the LinPIR plaintext modulus to equal the hint modulus.",
+    "Repeated writes to the same cell in one batch are collapsed into the net signed change before H, H2 and Z' updates. The delta is the true cell difference: because D is stored modulo 256 while hints are over a prime modulus, a wrapping write such as 253 -> 123 must be sent as -130, not +126."
+  ]
+}

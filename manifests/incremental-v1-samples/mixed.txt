@@ -1,0 +1,4 @@
+# A small mixed batch: modify, append, then delete.
+modify 0 123
+insert 77
+delete 1

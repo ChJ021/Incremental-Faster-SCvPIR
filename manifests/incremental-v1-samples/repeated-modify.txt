@@ -1,0 +1,7 @@
+# Repeated writes to the same cell; the raw deltas sum to well over 255.
+# Net change: 100 + 100 + 106 + 223 + 13 = 542 == 30 (mod 256).
+modify 0 100
+modify 0 200
+modify 0 50
+delete 0
+modify 0 30

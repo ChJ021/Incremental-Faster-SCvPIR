@@ -1,0 +1,4 @@
+# First-time builds fetch WORKSPACE http_archive dependencies from GitHub.
+# Retry transient failures and let slow links finish instead of aborting.
+build --experimental_repository_downloader_retries=5
+build --http_timeout_scaling=5

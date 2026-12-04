@@ -1,0 +1,2 @@
+# Weakly delete cell 0; a query to this index returns the replacement value.
+delete 0
